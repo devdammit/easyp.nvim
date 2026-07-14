@@ -1,0 +1,12 @@
+syntax = "proto3";
+
+package sample.api;
+
+message badMessage {
+  string UserName = 1;
+  int32 someID = 2;
+}
+
+service badService {
+  rpc get_user(badMessage) returns (badMessage);
+}
