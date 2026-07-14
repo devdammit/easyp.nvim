@@ -14,7 +14,7 @@ import (
 	protocol "github.com/tliron/glsp/protocol_3_16"
 	"github.com/tliron/glsp/server"
 
-	"github.com/devdammit/easyp-lsp/internal/lint"
+	"github.com/devdammit/easyp.nvim/internal/lint"
 )
 
 const serverName = "easyp-lsp"

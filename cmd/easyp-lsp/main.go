@@ -6,7 +6,7 @@ import (
 	"github.com/tliron/commonlog"
 	_ "github.com/tliron/commonlog/simple"
 
-	"github.com/devdammit/easyp-lsp/internal/lsp"
+	"github.com/devdammit/easyp.nvim/internal/lsp"
 )
 
 func main() {

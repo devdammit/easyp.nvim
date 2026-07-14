@@ -1,49 +1,73 @@
-# easyp.nvim + easyp-lsp
+# easyp.nvim
 
-LSP-обёртка над линтером [easyp](https://easyp.tech) для proto-файлов:
+LSP-powered diagnostics for `.proto` files using the [easyp](https://easyp.tech) linter.
 
-- **`easyp-lsp`** — standalone LSP-сервер на Go (stdio). На `didOpen`/`didSave` запускает `easyp lint` от корня проекта и публикует диагностики по всем файлам проекта.
-- **Neovim-плагин** — регистрирует сервер для `filetype=proto` и включает его **только если вверх по дереву от файла найден `easyp.yaml`**.
+Two parts in one repo:
 
-## Требования
+- **`easyp-lsp`** — a standalone LSP server written in Go (stdio). On `didOpen`/`didSave` it runs `easyp lint` from the project root and publishes diagnostics for every file in the project. Reusable from any LSP-capable editor.
+- **Neovim plugin** — registers the server for `filetype=proto` and activates it **only when `easyp.yaml` is found upward from the file**.
+
+## Requirements
 
 - Neovim >= 0.11
-- Go (для сборки сервера)
-- `easyp` в `$PATH`
+- Go (one-time build of the server binary)
+- [`easyp`](https://easyp.tech) in `$PATH`:
 
-## Установка (lazy.nvim)
+  ```sh
+  go install github.com/easyp-tech/easyp/cmd/easyp@latest
+  ```
+
+## Installation
+
+With [lazy.nvim](https://github.com/folke/lazy.nvim):
 
 ```lua
 {
-  dir = "~/workspace/devdammit/easyp_vim", -- или "devdammit/easyp_vim" с GitHub
+  "devdammit/easyp.nvim",
   ft = "proto",
   build = "go build -o bin/easyp-lsp ./cmd/easyp-lsp",
 }
 ```
 
-Плагин настраивается сам (см. `plugin/easyp.lua`). Для кастомизации:
+The plugin sets itself up with defaults. To customize:
 
 ```lua
 require("easyp").setup({
   cmd = { "/path/to/easyp-lsp" }, -- default: <plugin>/bin/easyp-lsp
-  easyp_bin = "easyp",            -- имя/путь CLI easyp
+  easyp_bin = "easyp",            -- name/path of the easyp CLI
   severity = "warning",           -- error | warning | info | hint
 })
 ```
 
-## Как это работает
+The server can also be installed standalone (for use outside Neovim):
 
-1. При открытии `.proto`-буфера Neovim ищет `easyp.yaml` вверх по дереву (`vim.fs.root`). Нет файла — сервер не стартует.
-2. Сервер на каждое открытие/сохранение запускает `easyp lint` (формат JSON через `EASYP_FORMAT=json`, c fallback-парсером текстового формата) в корне проекта.
-3. Диагностики раскладываются по всем файлам проекта: код правила (`FIELD_LOWER_SNAKE_CASE` и т.п.) попадает в `code`, source — `easyp`. Исчезнувшие замечания очищаются.
+```sh
+go install github.com/devdammit/easyp.nvim/cmd/easyp-lsp@latest
+```
 
-Exit-коды easyp: `0` — чисто, `1` — есть замечания (норма), `2` — ошибка импорта (показывается через `window/showMessage`).
+## How it works
 
-## Разработка
+1. When a `.proto` buffer opens, the plugin looks for `easyp.yaml` upward from the file (`vim.fs.root`). No config file — the server never starts.
+2. On every open/save the server runs `easyp lint` in the project root (JSON output via `EASYP_FORMAT=json`, with a fallback parser for the text format).
+3. Diagnostics are published for all files in the project: the rule name (`FIELD_LOWER_SNAKE_CASE`, …) goes into `code`, the source is `easyp`. Issues that disappear after a fix are cleared.
+
+easyp exit codes: `0` — clean, `1` — lint issues found (normal), `2` — import error (surfaced via `window/showMessage`).
+
+## Development
 
 ```sh
 make build   # bin/easyp-lsp
-make test    # unit-тесты парсера
+make test    # parser unit tests
 ```
 
-Тестовый проект: `testdata/sample` (заведомо невалидный `api/bad.proto`).
+Sample project for manual testing: `testdata/sample` (deliberately invalid `api/bad.proto`).
+
+End-to-end check:
+
+```sh
+EASYP_E2E=1 nvim --headless --clean -u testdata/minimal_init.lua testdata/sample/api/bad.proto
+```
+
+## License
+
+[MIT](LICENSE)

@@ -1,4 +1,4 @@
-module github.com/devdammit/easyp-lsp
+module github.com/devdammit/easyp.nvim
 
 go 1.25.3
 
