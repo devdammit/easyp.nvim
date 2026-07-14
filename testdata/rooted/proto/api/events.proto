@@ -1,0 +1,9 @@
+syntax = "proto3";
+
+package sample.api;
+
+import "common/model.proto";
+
+message badEvent {
+  sample.common.User Actor = 1;
+}

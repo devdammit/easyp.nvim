@@ -1,0 +1,16 @@
+lint:
+  use:
+    - PACKAGE_DEFINED
+    - FIELD_LOWER_SNAKE_CASE
+    - MESSAGE_PASCAL_CASE
+
+generate:
+  inputs:
+    - directory:
+        path: .
+        root: proto
+  plugins:
+    - name: go
+      out: pb
+      opts:
+        paths: source_relative

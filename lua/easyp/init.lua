@@ -9,8 +9,12 @@ M.defaults = {
   -- Command to start the server. Defaults to the binary built inside the
   -- plugin directory (`go build -o bin/easyp-lsp ./cmd/easyp-lsp`).
   cmd = nil,
-  -- Name of the easyp CLI binary the server shells out to.
+  -- easyp CLI invocation: a string ("easyp") or a list for wrappers,
+  -- e.g. { "go", "tool", "easyp" } to use a version pinned in go.mod.
   easyp_bin = 'easyp',
+  -- Proto import root relative to the project root (passed to easyp as -r).
+  -- nil = auto-detect from generate.inputs[].directory.root in easyp.yaml.
+  lint_root = nil,
   -- Diagnostic severity for lint issues: error | warning | info | hint.
   severity = 'warning',
 }
@@ -39,7 +43,8 @@ function M.setup(opts)
       end
     end,
     init_options = {
-      easypBin = opts.easyp_bin,
+      easypCmd = type(opts.easyp_bin) == 'table' and opts.easyp_bin or { opts.easyp_bin },
+      lintRoot = opts.lint_root,
       severity = opts.severity,
     },
   })

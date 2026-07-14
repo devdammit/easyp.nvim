@@ -10,3 +10,9 @@ message badMessage {
 service badService {
   rpc get_user(badMessage) returns (badMessage);
 }
+
+enum ServiceType {
+  SERVICE_TYPE_UNSPECIFIED = 0;
+  SERVICE_TYPE_LOUNGE = 1;
+  SERVICE_TYPE_FAST_TRACK = 2;
+}

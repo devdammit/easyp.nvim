@@ -19,16 +19,12 @@ import (
 
 const serverName = "easyp-lsp"
 
-type initOptions struct {
-	EasypBin string `json:"easypBin"`
-	Severity string `json:"severity"`
-}
-
 type Server struct {
 	handler protocol.Handler
 
 	rootDir  string
-	easypBin string
+	lintRoot string
+	easypCmd []string
 	severity protocol.DiagnosticSeverity
 
 	notify glsp.NotifyFunc
@@ -43,7 +39,7 @@ type Server struct {
 
 func New() *Server {
 	s := &Server{
-		easypBin:  "easyp",
+		easypCmd:  []string{"easyp"},
 		severity:  protocol.DiagnosticSeverityWarning,
 		wake:      make(chan struct{}, 1),
 		published: map[protocol.DocumentUri]bool{},
@@ -78,12 +74,18 @@ func (s *Server) initialize(ctx *glsp.Context, params *protocol.InitializeParams
 	}
 
 	if opts, ok := params.InitializationOptions.(map[string]any); ok {
-		if bin, ok := opts["easypBin"].(string); ok && bin != "" {
-			s.easypBin = bin
+		if cmd := toStringSlice(opts["easypCmd"]); len(cmd) > 0 {
+			s.easypCmd = cmd
 		}
 		if sev, ok := opts["severity"].(string); ok && sev != "" {
 			s.severity = parseSeverity(sev)
 		}
+		if root, ok := opts["lintRoot"].(string); ok {
+			s.lintRoot = root
+		}
+	}
+	if s.lintRoot == "" {
+		s.lintRoot = lint.DetectRoot(s.rootDir)
 	}
 
 	s.notify = ctx.Notify
@@ -145,7 +147,7 @@ func (s *Server) lintLoop() {
 }
 
 func (s *Server) lintOnce() {
-	issues, err := lint.Run(context.Background(), s.easypBin, s.rootDir)
+	issues, err := lint.Run(context.Background(), s.easypCmd, s.rootDir, s.lintRoot)
 	if err != nil {
 		s.notify(protocol.ServerWindowShowMessage, protocol.ShowMessageParams{
 			Type:    protocol.MessageTypeError,
@@ -159,7 +161,7 @@ func (s *Server) lintOnce() {
 func (s *Server) publish(issues []lint.Issue) {
 	byURI := map[protocol.DocumentUri][]protocol.Diagnostic{}
 	for _, issue := range issues {
-		uri := pathToURI(filepath.Join(s.rootDir, issue.Path))
+		uri := pathToURI(filepath.Join(s.rootDir, s.lintRoot, issue.Path))
 		byURI[uri] = append(byURI[uri], s.toDiagnostic(issue))
 	}
 
@@ -230,6 +232,22 @@ func uriToPath(uri string) string {
 func pathToURI(path string) protocol.DocumentUri {
 	u := url.URL{Scheme: "file", Path: filepath.ToSlash(path)}
 	return protocol.DocumentUri(u.String())
+}
+
+func toStringSlice(v any) []string {
+	items, ok := v.([]any)
+	if !ok {
+		return nil
+	}
+	out := make([]string, 0, len(items))
+	for _, item := range items {
+		s, ok := item.(string)
+		if !ok || s == "" {
+			return nil
+		}
+		out = append(out, s)
+	}
+	return out
 }
 
 func boolPtr(v bool) *bool { return &v }

@@ -1,0 +1,7 @@
+syntax = "proto3";
+
+package sample.common;
+
+message User {
+  string user_name = 1;
+}

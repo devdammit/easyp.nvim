@@ -48,9 +48,16 @@ type wireIssue struct {
 var textLine = regexp.MustCompile(`^(.+?):(\d+):(\d+):(\S+)\s(.+)\s\((\S+)\)$`)
 
 // Run executes `easyp lint` in rootDir and returns the parsed issues.
+// command is the easyp invocation (e.g. {"easyp"} or {"go", "tool", "easyp"}).
+// lintRoot, when non-empty, is passed as `-r` so imports resolve against a
+// proto root other than the project root; issue paths are then relative to it.
 // Exit code 1 with parseable issues is a normal outcome, not an error.
-func Run(ctx context.Context, bin, rootDir string) ([]Issue, error) {
-	cmd := exec.CommandContext(ctx, bin, "lint")
+func Run(ctx context.Context, command []string, rootDir, lintRoot string) ([]Issue, error) {
+	args := append(command[1:len(command):len(command)], "lint")
+	if lintRoot != "" {
+		args = append(args, "-r", lintRoot)
+	}
+	cmd := exec.CommandContext(ctx, command[0], args...)
 	cmd.Dir = rootDir
 	cmd.Env = append(os.Environ(), "EASYP_FORMAT=json")
 

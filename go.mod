@@ -5,6 +5,7 @@ go 1.25.3
 require (
 	github.com/tliron/commonlog v0.2.8
 	github.com/tliron/glsp v0.2.2
+	gopkg.in/yaml.v3 v3.0.1
 )
 
 require (

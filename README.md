@@ -33,9 +33,11 @@ The plugin sets itself up with defaults. To customize:
 
 ```lua
 require("easyp").setup({
-  cmd = { "/path/to/easyp-lsp" }, -- default: <plugin>/bin/easyp-lsp
-  easyp_bin = "easyp",            -- name/path of the easyp CLI
-  severity = "warning",           -- error | warning | info | hint
+  cmd = { "/path/to/easyp-lsp" },        -- default: <plugin>/bin/easyp-lsp
+  easyp_bin = "easyp",                   -- or { "go", "tool", "easyp" } for a version pinned in go.mod
+  lint_root = nil,                       -- proto import root relative to the project root, passed as `easyp lint -r`;
+                                         -- nil = auto-detect from generate.inputs[].directory.root in easyp.yaml
+  severity = "warning",                  -- error | warning | info | hint
 })
 ```
 
@@ -48,7 +50,7 @@ go install github.com/devdammit/easyp.nvim/cmd/easyp-lsp@latest
 ## How it works
 
 1. When a `.proto` buffer opens, the plugin looks for `easyp.yaml` upward from the file (`vim.fs.root`). No config file — the server never starts.
-2. On every open/save the server runs `easyp lint` in the project root (JSON output via `EASYP_FORMAT=json`, with a fallback parser for the text format).
+2. On every open/save the server runs `easyp lint` in the project root (JSON output via `EASYP_FORMAT=json`, with a fallback parser for the text format). If the project keeps protos under a separate import root (e.g. `proto/` with `import "common/model.proto"`), the server picks it up from `generate.inputs[].directory.root` in `easyp.yaml` and passes it as `easyp lint -r` — set `lint_root` explicitly if your config declares no generate inputs.
 3. Diagnostics are published for all files in the project: the rule name (`FIELD_LOWER_SNAKE_CASE`, …) goes into `code`, the source is `easyp`. Issues that disappear after a fix are cleared.
 
 easyp exit codes: `0` — clean, `1` — lint issues found (normal), `2` — import error (surfaced via `window/showMessage`).
